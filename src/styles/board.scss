@@ -1,0 +1,452 @@
+// ---------- The board ----------
+
+.board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 0.94;
+}
+
+.board__sand {
+  position: absolute;
+  inset: -3% -4% -5%;
+  border-radius: 40px;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.55) 0 1.5px, transparent 2.5px) 0 0 / 34px 34px,
+    radial-gradient(circle at 70% 60%, rgba(150, 100, 30, 0.25) 0 1.4px, transparent 2.4px) 0 0 / 28px 28px,
+    radial-gradient(ellipse at 50% 35%, #fff0c2 0%, #f6d793 55%, #e6b565 100%);
+  box-shadow:
+    inset 0 -14px 30px rgba(150, 95, 25, 0.35),
+    inset 0 8px 20px rgba(255, 255, 255, 0.45),
+    0 22px 40px rgba(50, 30, 5, 0.3);
+}
+
+.board__rope {
+  position: absolute;
+  inset: 12px;
+  border-radius: 30px;
+  border: 5px dashed rgba(150, 95, 40, 0.42);
+}
+
+.board__shell,
+.board__star {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.board__shell {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Cpath d='M2 30 C2 10 38 10 38 30 Z' fill='%23ffd6e6' stroke='%23c2507e' stroke-width='2.5'/%3E%3Cpath d='M20 30 L8 14 M20 30 L16 12 M20 30 L24 12 M20 30 L32 14' stroke='%23c2507e' stroke-width='2'/%3E%3C/svg%3E");
+  &--a { left: 2%; bottom: 3%; transform: rotate(-14deg); }
+  &--b { right: 3%; top: 2%; transform: rotate(18deg) scale(0.8); }
+}
+
+.board__star {
+  right: 1%;
+  bottom: 4%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-32 -32 64 64'%3E%3Cpath d='M0 -28 L8 -9 L28 -8 L12 4 L18 26 L0 13 L-18 26 L-12 4 L-28 -8 L-8 -9 Z' fill='%23ff8a5c' stroke='%23c2502a' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");
+  transform: rotate(12deg);
+}
+
+.board__grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 1% 5%;
+  height: 100%;
+  padding: 1% 4%;
+  box-sizing: border-box;
+}
+
+.board__scuttler,
+.board__thief {
+  position: absolute;
+  z-index: 3;
+  width: 13%;
+  bottom: -9%;
+  pointer-events: none;
+}
+
+.board__thief {
+  width: 15%;
+  bottom: auto;
+  top: 38%;
+}
+
+.board__thief-coin {
+  position: absolute;
+  left: 18%;
+  top: 6%;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6b0, #ffcc2e 55%, #c98100);
+  box-shadow: 0 0 0 2px #9a6200;
+  animation: spin-coin 0.6s linear infinite;
+}
+
+// ---------- One hole ----------
+
+.hole {
+  position: relative;
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 1 / 0.92;
+  align-self: center;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  color: inherit;
+  font: inherit;
+
+  &[data-pickable='true'] {
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    outline: 4px solid #ffffff;
+    outline-offset: 2px;
+    border-radius: 40%;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.hole__back,
+.hole__front {
+  position: absolute;
+  left: 0;
+  bottom: 6%;
+  width: 100%;
+  height: 50%;
+  pointer-events: none;
+}
+
+.hole__front {
+  z-index: 3;
+}
+
+.hole__rim {
+  transition: filter 0.2s;
+}
+
+.hole[data-pickable='true']:hover .hole__rim {
+  filter: brightness(1.08) saturate(1.1);
+}
+
+.hole__glow {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 10%;
+  height: 46%;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.hole[data-pickable='true']:hover .hole__glow {
+  opacity: 0.6;
+  background: radial-gradient(ellipse, rgba(255, 255, 255, 0.75), transparent 70%);
+}
+
+.hole[data-pending='angry'] .hole__glow,
+.hole[data-status='angry'] .hole__glow {
+  opacity: 1;
+  background: radial-gradient(ellipse, rgba(255, 40, 20, 0.95), rgba(255, 40, 20, 0) 70%);
+  animation: glow-pulse 0.35s ease-in-out infinite;
+  inset: -10% -8% 0;
+  height: auto;
+}
+
+.hole[data-pending='bonus'] .hole__glow,
+.hole[data-status='king'] .hole__glow {
+  opacity: 1;
+  background: radial-gradient(ellipse, rgba(255, 215, 64, 0.95), rgba(255, 200, 0, 0) 70%);
+  animation: glow-pulse 0.5s ease-in-out infinite;
+  inset: -20% -10% 0;
+  height: auto;
+}
+
+.hole[data-status='safe'][data-crab='golden'] .hole__glow,
+.hole[data-status='safe'][data-crab='diamond'] .hole__glow {
+  opacity: 0.9;
+  background: radial-gradient(ellipse, rgba(255, 230, 120, 0.85), transparent 70%);
+  animation: glow-pulse 1.6s ease-in-out infinite;
+}
+
+.hole[data-status='safe'][data-crab='diamond'] .hole__glow {
+  background: radial-gradient(ellipse, rgba(140, 235, 255, 0.85), transparent 70%);
+}
+
+// Life inside the dark pit: a lump moving underneath and a pair of eyes.
+.hole__pit-life {
+  position: absolute;
+  z-index: 1;
+  left: 13%;
+  right: 13%;
+  bottom: 22%;
+  height: 26%;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hole__lump {
+  position: absolute;
+  top: 35%;
+  left: -30%;
+  width: 34%;
+  height: 50%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), transparent 70%);
+  opacity: 0;
+}
+
+.hole[data-ambient='shadow'] .hole__lump {
+  animation: lump-pass 1.1s ease-in-out;
+}
+
+@keyframes lump-pass {
+  0% { left: -30%; opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+
+.hole__eyes {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  translate: -50% 0;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+
+  i {
+    display: block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 60% 60%, #1a1a1a 0 2.5px, #ffffff 3px);
+  }
+}
+
+.hole[data-ambient='eyes'] .hole__eyes {
+  animation: eyes-peek 1.1s ease-in-out;
+}
+
+@keyframes eyes-peek {
+  0%, 100% { opacity: 0; transform: translateY(6px); }
+  25%, 75% { opacity: 1; transform: translateY(0); }
+  50% { opacity: 0.2; }
+}
+
+// The crab, clipped at the hole's mouth so it climbs out of the sand.
+.hole__crab-clip {
+  position: absolute;
+  z-index: 2;
+  left: -20%;
+  right: -20%;
+  top: -70%;
+  bottom: 22%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hole__crab {
+  position: absolute;
+  left: 22%;
+  width: 56%;
+  bottom: -1.5%;
+  display: block;
+
+  .crab {
+    width: 100%;
+    height: auto;
+  }
+
+  &--ghost {
+    opacity: 0.6;
+    filter: saturate(0.6) brightness(0.95);
+  }
+}
+
+// Claw tips poking out (sand-coloured for everyone; red only once the Angry Crab is coming out).
+.hole__claws {
+  position: absolute;
+  z-index: 2;
+  left: 8%;
+  width: 84%;
+  bottom: 22%;
+  height: 34%;
+  overflow: hidden;
+  pointer-events: none;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: translateY(100%);
+  }
+}
+
+.hole[data-ambient='claws'] .hole__claws svg {
+  animation: claws-peek 1.1s ease-in-out;
+}
+
+.hole[data-pending='angry'] .hole__claws svg {
+  animation: claws-rise 0.5s ease-out forwards, rage-shake 0.15s linear 0.5s infinite;
+}
+
+@keyframes claws-peek {
+  0%, 100% { transform: translateY(100%); }
+  30%, 65% { transform: translateY(18%); }
+  45% { transform: translateY(26%); }
+}
+
+@keyframes claws-rise {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0%); }
+}
+
+.hole__bubbles {
+  position: absolute;
+  z-index: 4;
+  left: 30%;
+  right: 30%;
+  bottom: 40%;
+  height: 10%;
+  pointer-events: none;
+
+  i {
+    position: absolute;
+    bottom: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.25);
+    opacity: 0;
+  }
+
+  i:nth-child(1) { left: 10%; }
+  i:nth-child(2) { left: 50%; width: 6px; height: 6px; }
+  i:nth-child(3) { left: 80%; width: 10px; height: 10px; }
+}
+
+.hole[data-ambient='bubbles'] .hole__bubbles i {
+  animation: float-up 1s ease-out;
+  &:nth-child(2) { animation-delay: 0.2s; }
+  &:nth-child(3) { animation-delay: 0.4s; }
+}
+
+.hole[data-ambient='shake'] .hole__back,
+.hole[data-ambient='shake'] .hole__front {
+  animation: hole-shake 0.45s ease-in-out;
+}
+
+.hole[data-status='digging'] .hole__back,
+.hole[data-status='digging'] .hole__front {
+  animation: hole-shake 0.22s linear infinite;
+}
+
+.hole[data-pending='angry'] .hole__back,
+.hole[data-pending='angry'] .hole__front,
+.hole[data-pending='bonus'] .hole__back,
+.hole[data-pending='bonus'] .hole__front {
+  animation: hole-shake 0.12s linear infinite;
+}
+
+@keyframes hole-shake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-3px, 1px); }
+  50% { transform: translate(3px, -1px); }
+  75% { transform: translate(-2px, 0); }
+}
+
+// Sand spraying out while digging.
+.hole__spray {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 34%;
+  pointer-events: none;
+
+  i {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e8bb68;
+    box-shadow: 0 0 0 1px rgba(150, 95, 30, 0.35);
+    animation: spray 0.5s ease-out infinite;
+    rotate: var(--a);
+  }
+
+  i:nth-child(2n) {
+    background: #fff0c4;
+    animation-delay: 0.15s;
+  }
+}
+
+@keyframes spray {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(0, -46px) scale(0.4); opacity: 0; }
+}
+
+.hole__badge {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: -8%;
+  translate: -50% 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(#fff6c2, #ffcc2e);
+  color: #6b3a00;
+  font-family: var(--font-display);
+  font-size: clamp(11px, 1.6cqw, 16px);
+  white-space: nowrap;
+  box-shadow: 0 3px 0 #b36d00, 0 6px 12px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+
+  &[data-boost='up'] {
+    background: linear-gradient(#e6ffcf, #6ee05a);
+    color: #135a1e;
+    box-shadow: 0 3px 0 #2b8a2f, 0 6px 12px rgba(0, 0, 0, 0.25);
+  }
+}
+
+// King of the Beach: the holes cave in while the King rises.
+.app[data-state='BONUS_INTRO'] .board__grid .hole {
+  animation: collapse 1.2s ease-in forwards;
+}
+
+@keyframes collapse {
+  0% { filter: none; }
+  40% { transform: translateY(4px) scale(1, 0.95); }
+  100% { transform: translateY(16px) scale(0.85, 0.6); filter: brightness(0.7); opacity: 0.4; }
+}
+
+.reduce-motion {
+  .hole__spray,
+  .hole__bubbles {
+    display: none;
+  }
+  .hole__back,
+  .hole__front,
+  .hole__claws svg {
+    animation: none !important;
+  }
+}
